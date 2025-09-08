@@ -33,6 +33,8 @@ export class SRXScanner {
 
     this.client.on('data', (data: Buffer) => {
       const msg = data.toString().trim();
+      //EXAMPLE DATA
+      //KC18502011
       Logger.log(LOG_LEVEL.INFO, msg);
       this.onData?.(msg);
     });
@@ -73,10 +75,10 @@ export class SRXScanner {
   }
 
   private sendCommand(cmd: string): void {
-    if (!this.isConnected) {
-      Logger.log(LOG_LEVEL.ERROR, 'Not connected to SR-X');
-      return;
-    }
+    // if (!this.isConnected) {
+    //   Logger.log(LOG_LEVEL.ERROR, 'Not connected to SR-X');
+    //   return;
+    // }
     const message = cmd.endsWith('\r') ? cmd : cmd + '\r';
     Logger.log(LOG_LEVEL.DEBUG, message.replace('\r', '\\r'));
     this.client.write(message);
