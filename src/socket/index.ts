@@ -3,7 +3,7 @@ let socket: Socket;
 import { fromEventPattern, share, shareReplay, tap } from 'rxjs';
 
 export function init() {
-  const url = 'ws://127.0.0.1:4000/peripheral';
+  const url = 'ws://127.0.0.1:4000/peripheral/barcode';
   socket = io(url, {
     // secure: true,
     // rejectUnauthorized: false,
@@ -19,4 +19,12 @@ export const connect$ = fromEventPattern<never>((next) =>
 
 export const disconnect$ = fromEventPattern<string>((next) =>
   socket.on('disconnect', next),
+).pipe(share());
+
+export function sendData(msg: string) {
+  socket.volatile.emit('read-data', { data: msg, isReal: true });
+}
+
+export const reqLon$ = fromEventPattern<string>((next) =>
+  socket.on('LON', next),
 ).pipe(share());

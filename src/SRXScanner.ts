@@ -1,19 +1,18 @@
 import net, { Socket } from 'net';
 import { LOG_LEVEL, Logger } from './log/logger';
-
-type SRXResponseHandler = (message: string) => void;
+import { Subject } from 'rxjs';
 
 export class SRXScanner {
   private client: Socket;
   private isConnected = false;
-  private readerId: number;
+  private readerId: string;
   private ip: string;
   private port: number;
   private reconnectDelay = 5000; // ms
   private reconnectTimer?: NodeJS.Timeout;
-  public onData?: SRXResponseHandler;
+  public $onData: Subject<string> = new Subject();
 
-  constructor(readerId: number, ip: string, port: number) {
+  constructor(readerId: string, ip: string, port: number) {
     this.readerId = readerId;
     this.ip = ip;
     this.port = port;
@@ -31,12 +30,15 @@ export class SRXScanner {
       if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
     });
 
-    this.client.on('data', (data: Buffer) => {
+    this.client.on('data', async (data: Buffer) => {
       const msg = data.toString().trim();
       //EXAMPLE DATA
       //KC18502011
-      Logger.log(LOG_LEVEL.INFO, msg);
-      this.onData?.(msg);
+      Logger.log(LOG_LEVEL.INFO, {
+        message: `${this.readerId}: ${msg}`,
+      });
+
+      this.$onData.next(msg);
     });
 
     this.client.on('error', (err: Error) => {

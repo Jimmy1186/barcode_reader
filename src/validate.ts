@@ -20,7 +20,7 @@ const parsed = schema.validateSync(config);
 export const { REGISTERED_READERS } = parsed;
 export const READERS = parsed.REGISTERED_READERS.map(
   ([readerId, ip, port]) => ({
-    readerId: Number(readerId),
+    readerId: readerId,
     ip,
     port: Number(port),
   }),
