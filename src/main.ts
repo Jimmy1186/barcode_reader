@@ -6,9 +6,12 @@ import { LOG_LEVEL, Logger } from './log/logger';
 import { SRXScanner } from './SRXScanner';
 import { READERS } from './validate';
 import { DailyExcelWriter } from './log/DailyExcelWriter';
+import os from 'os';
+
+const home = os.homedir();
 
 async function bootstrap() {
-  const writer = new DailyExcelWriter('./logs');
+  const writer = new DailyExcelWriter(`${home}/barcode_log`);
   let countTryTime = 0;
   let latestReadData = new BehaviorSubject('');
   let skipBuffer = false;
@@ -75,6 +78,18 @@ async function bootstrap() {
     await writer.appendRow(data, countTryTime, true);
     resetSkipBuffer();
   });
+
+  // interval(3000)
+  //   .pipe(
+  //     filter(() => !skipBuffer),
+  //     map((index) => `TEST-${index}`),
+  //   )
+  //   .subscribe(async (data) => {
+  //     console.log(`[Test] Writing test data: ${data}`);
+  //     await writer.appendRow(data, 0, true);
+  //     console.log(`[Test] Current file: ${writer.getCurrentFilePath()}`);
+  //     console.log(`[Test] Current row: ${writer.getCurrentRowIndex()}`);
+  //   });
 }
 
 void bootstrap().catch((err) => {
