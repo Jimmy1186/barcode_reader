@@ -168,7 +168,7 @@ export class DailyExcelWriter {
       return;
     }
 
-    const timestamp = new Date().toISOString();
+    const timestamp = new Date().toLocaleString();
     const status = isSuccess ? 'success' : 'failure';
 
     // Add data to cells

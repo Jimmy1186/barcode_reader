@@ -11,7 +11,7 @@ import os from 'os';
 const home = os.homedir();
 
 async function bootstrap() {
-  const writer = new DailyExcelWriter(`${home}/barcode_log`);
+  const writer = new DailyExcelWriter(`${home}/Desktop/barcode_log`);
   let countTryTime = 0;
   let latestReadData = new BehaviorSubject('');
   let skipBuffer = false;
@@ -50,6 +50,7 @@ async function bootstrap() {
 
   latestReadData.pipe(filter(() => !skipBuffer)).subscribe(async (data) => {
     const isDateString = /^\d{4}\/\d{2}\/\d{2}$/.test(data);
+    const isValidBarcode = /^[A-Za-z]{2}\d{8}$/.test(data);
     countTryTime += 1;
 
     if (countTryTime > 10) {
@@ -66,7 +67,8 @@ async function bootstrap() {
       data === 'null' ||
       !data ||
       data.length !== 10 ||
-      isDateString
+      isDateString ||
+      !isValidBarcode
     ) {
       console.log(`[Scan] Invalid data: ${data}`);
       return;
