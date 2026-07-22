@@ -58,6 +58,6 @@
     "targets": [
       "node22-linux-x64"
     ],
-    "outputPath": "build"
+    "outputPath": "srx_build"
   }
 }

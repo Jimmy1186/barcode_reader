@@ -9,3 +9,6 @@ release
 build
 /build
 /build**
+srx_build
+/srx_build
+/srx_build**
