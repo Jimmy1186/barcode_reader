@@ -1,4 +1,6 @@
 import chalk from 'chalk';
+import * as path from 'path';
+import * as os from 'os';
 import { createLogger, transports, format } from 'winston';
 import DailyRotateFile from 'winston-daily-rotate-file';
 
@@ -9,6 +11,18 @@ export const LOG_LEVEL = {
   VERBOSE: 'verbose',
   DEBUG: 'debug',
   SILLY: 'silly',
+};
+
+export const kenmec_file_path =
+  os.homedir() + (os.platform() == 'win32' ? '\\kenmec' : '/kenmec');
+export const kenmecDataPath = path.join(kenmec_file_path, '_data');
+export const kenmecDBBackUpPath = path.join(kenmec_file_path, 'DB_backup');
+export const kenmecLogs = path.join(kenmec_file_path, '_logs');
+
+const getPath = (fileName) => {
+  const time = new Date();
+  const date = `${time.getFullYear()}-${time.getMonth() + 1}-${time.getDate()}`;
+  return path.join(kenmecLogs, `/${fileName}/%DATE%.log`);
 };
 
 const standardAnsiFormatter = () => {
@@ -31,7 +45,7 @@ const plainTextFormatter = () => {
 };
 
 const dailyReport: DailyRotateFile = new DailyRotateFile({
-  filename: './logs/%DATE%.log',
+  filename: getPath('barcode_reader'),
   datePattern: 'YYYY-MM-DD-HH',
   zippedArchive: true,
   maxSize: '20m',
