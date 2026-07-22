@@ -28,3 +28,11 @@ export function sendData(msg: string) {
 export const reqLon$ = fromEventPattern<string>((next) =>
   socket.on('LON', next),
 ).pipe(share());
+
+
+export function sendHeartbeat(payload: {
+  timestamp: number;
+  scanners: { readerId: string; connected: boolean }[];
+}) {
+  socket.emit('heartbeat', payload);
+}

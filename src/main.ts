@@ -1,5 +1,4 @@
-// Improved bootstrap with proper error handling
-import { BehaviorSubject, filter, interval, map } from 'rxjs';
+import { BehaviorSubject, filter, interval } from 'rxjs';
 import * as SOCKET from './socket';
 import { error, success } from './log';
 import { LOG_LEVEL, Logger } from './log/logger';
@@ -34,9 +33,12 @@ async function bootstrap() {
     Logger.log(LOG_LEVEL.ERROR, '交管斷線');
   });
 
+  const scanners: SRXScanner[] = [];
+
   READERS.forEach(({ readerId, ip, port }) => {
     const scanner = new SRXScanner(readerId, ip, port);
     scanner.connect();
+    scanners.push(scanner);
 
     scanner.$onData.subscribe((msg) => {
       latestReadData.next(msg);
@@ -45,6 +47,17 @@ async function bootstrap() {
 
     SOCKET.reqLon$.subscribe(() => {
       scanner.startContinuous();
+    });
+  });
+
+  interval(1000).subscribe(() => {
+    const scannerStatuses = scanners.map((s) => ({
+      readerId: s.readerInfo.readerId,
+      connected: s.$status.getValue(),
+    }));
+    SOCKET.sendHeartbeat({
+      timestamp: Date.now(),
+      scanners: scannerStatuses,
     });
   });
 
@@ -80,18 +93,6 @@ async function bootstrap() {
     await writer.appendRow(data, countTryTime, true);
     resetSkipBuffer();
   });
-
-  // interval(3000)
-  //   .pipe(
-  //     filter(() => !skipBuffer),
-  //     map((index) => `TEST-${index}`),
-  //   )
-  //   .subscribe(async (data) => {
-  //     console.log(`[Test] Writing test data: ${data}`);
-  //     await writer.appendRow(data, 0, true);
-  //     console.log(`[Test] Current file: ${writer.getCurrentFilePath()}`);
-  //     console.log(`[Test] Current row: ${writer.getCurrentRowIndex()}`);
-  //   });
 }
 
 void bootstrap().catch((err) => {
