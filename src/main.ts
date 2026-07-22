@@ -10,6 +10,9 @@ import os from 'os';
 const home = os.homedir();
 
 async function bootstrap() {
+  Logger.info('==========================================');
+  Logger.info('🚀 BARCODE READER 服務啟動中...');
+  Logger.info('==========================================');
   const writer = new DailyExcelWriter(`${home}/Desktop/barcode_log`);
   let countTryTime = 0;
   let latestReadData = new BehaviorSubject('');

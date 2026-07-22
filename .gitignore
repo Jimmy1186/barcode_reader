@@ -3,3 +3,9 @@
  node_modules/
 /logs
 *.log
+release
+/release
+/release**
+build
+/build
+/build**

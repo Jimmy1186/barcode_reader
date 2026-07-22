@@ -1,13 +1,15 @@
 {
-  "name": "charge-station-core",
+  "name": "barcode_reader",
   "version": "1.0.0",
   "main": "index.js",
+  "bin": "dist/main.js",
   "license": "MIT",
   "scripts": {
     "start": "yarn build && pm2 start ecosystem.config.js --attach",
     "stop": "pm2 delete ecosystem.config.js",
     "debug": "nodemon src/main.ts --exec ts-node",
-    "build": "tsc --project tsconfig.json  && tscpaths -p tsconfig.json -s ./src -o ./dist"
+    "build": "tsc --project tsconfig.json && tscpaths -p tsconfig.json -s ./src -o ./dist",
+    "package": "yarn build && pkg . && cp -r config build"
   },
   "dependencies": {
     "@types/js-yaml": "^4.0.5",
@@ -47,5 +49,15 @@
     "parsers": {
       ".yaml": "js-yaml"
     }
+  },
+  "pkg": {
+    "scripts": "dist/**/*.js",
+    "assets": [
+      "config/**/*"
+    ],
+    "targets": [
+      "node22-linux-x64"
+    ],
+    "outputPath": "build"
   }
 }
