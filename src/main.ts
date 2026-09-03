@@ -5,11 +5,14 @@ import { LOG_LEVEL, Logger } from './log/logger';
 import { SRXScanner } from './SRXScanner';
 import { READERS } from './validate';
 import { DailyExcelWriter } from './log/DailyExcelWriter';
+import { acquireSingleInstanceLock } from './singleInstance';
 import os from 'os';
 
 const home = os.homedir();
 
 async function bootstrap() {
+  acquireSingleInstanceLock();
+
   Logger.info('==========================================');
   Logger.info('🚀 BARCODE READER 服務啟動中...');
   Logger.info('==========================================');
@@ -56,7 +59,7 @@ async function bootstrap() {
   interval(1000).subscribe(() => {
     const scannerStatuses = scanners.map((s) => ({
       readerId: s.readerInfo.readerId,
-      connected: s.$status.getValue(),
+      connected: true,
     }));
     SOCKET.sendHeartbeat({
       timestamp: Date.now(),
