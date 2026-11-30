@@ -70,3 +70,20 @@ export const Logger = createLogger({
     }),
   ],
 });
+
+// 沒有監聽 error 時，磁碟滿或無寫入權限會讓整個服務 crash
+let lastTransportErrorAt = 0;
+const onTransportError = (err: Error) => {
+  const now = Date.now();
+  if (now - lastTransportErrorAt < 60 * 1000) return;
+  lastTransportErrorAt = now;
+  console.error(`[Logger] 寫入 log 失敗: ${err?.message ?? err}`);
+};
+Logger.on('error', onTransportError);
+dailyReport.on('error', onTransportError);
+
+// 檔案串流的錯誤不會轉發到 transport，需直接監聽底層串流。
+// 發生後檔案 log 會暫停，到下個整點切換新檔時恢復；Console 不受影響。
+(
+  dailyReport as unknown as { logStream?: NodeJS.EventEmitter }
+).logStream?.on('error', onTransportError);

@@ -9,7 +9,7 @@
     "stop": "pm2 delete ecosystem.config.js",
     "debug": "nodemon src/main.ts --exec ts-node",
     "build": "tsc --project tsconfig.json && tscpaths -p tsconfig.json -s ./src -o ./dist",
-    "package": "yarn build && pkg . && cp -r config build"
+    "package": "yarn build && pkg . && cp -r config srx_build"
   },
   "dependencies": {
     "@types/js-yaml": "^4.0.5",

@@ -1,4 +1,4 @@
-import { BehaviorSubject, filter, interval } from 'rxjs';
+import { Subject, filter, interval } from 'rxjs';
 import * as SOCKET from './socket';
 import { error, success } from './log';
 import { LOG_LEVEL, Logger } from './log/logger';
@@ -6,11 +6,14 @@ import { SRXScanner } from './SRXScanner';
 import { READERS } from './validate';
 import { DailyExcelWriter } from './log/DailyExcelWriter';
 import { acquireSingleInstanceLock } from './singleInstance';
+import { installProcessGuards } from './processGuard';
 import os from 'os';
 
 const home = os.homedir();
+const MAX_RETRY = 10;
 
 async function bootstrap() {
+  installProcessGuards();
   acquireSingleInstanceLock();
 
   Logger.info('==========================================');
@@ -18,7 +21,7 @@ async function bootstrap() {
   Logger.info('==========================================');
   const writer = new DailyExcelWriter(`${home}/Desktop/barcode_log`);
   let countTryTime = 0;
-  let latestReadData = new BehaviorSubject('');
+  const latestReadData = new Subject<string>();
   let skipBuffer = false;
 
   const resetSkipBuffer = () => {
@@ -26,6 +29,22 @@ async function bootstrap() {
       skipBuffer = false;
       console.log('[Buffer] Reset - ready to accept new data');
     }, 1000 * 60 * 2);
+  };
+
+  const record = async (
+    barcode: string,
+    retryCount: number,
+    isSuccess: boolean,
+  ) => {
+    countTryTime = 0;
+    skipBuffer = true;
+    // 先排定解除，確保寫檔失敗時不會永遠停止紀錄
+    resetSkipBuffer();
+    try {
+      await writer.appendRow(barcode, retryCount, isSuccess);
+    } catch (err) {
+      Logger.log(LOG_LEVEL.ERROR, `Excel 寫入失敗: ${err}`);
+    }
   };
 
   SOCKET.init();
@@ -70,34 +89,22 @@ async function bootstrap() {
   latestReadData.pipe(filter(() => !skipBuffer)).subscribe(async (data) => {
     const isDateString = /^\d{4}\/\d{2}\/\d{2}$/.test(data);
     const isValidBarcode = /^[A-Za-z]{2}\d{8}$/.test(data);
+    const isValid = isValidBarcode && !isDateString;
+
+    if (isValid) {
+      console.log(`[Scan] Valid barcode received: ${data}`);
+      const retryCount = countTryTime;
+      await record(data, retryCount, true);
+      return;
+    }
+
+    console.log(`[Scan] Invalid data: ${data}`);
     countTryTime += 1;
 
-    if (countTryTime > 10) {
+    if (countTryTime > MAX_RETRY) {
       console.log('[Scan] Max retry attempts reached');
-      await writer.appendRow('', 10, false);
-      countTryTime = 0;
-      skipBuffer = true;
-      resetSkipBuffer();
-      return;
+      await record('', MAX_RETRY, false);
     }
-
-    if (
-      data === 'ERROR' ||
-      data === 'null' ||
-      !data ||
-      data.length !== 10 ||
-      isDateString ||
-      !isValidBarcode
-    ) {
-      console.log(`[Scan] Invalid data: ${data}`);
-      return;
-    }
-
-    console.log(`[Scan] Valid barcode received: ${data}`);
-    countTryTime = 0;
-    skipBuffer = true;
-    await writer.appendRow(data, countTryTime, true);
-    resetSkipBuffer();
   });
 }
 

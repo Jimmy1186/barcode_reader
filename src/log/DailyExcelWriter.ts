@@ -80,12 +80,26 @@ export class DailyExcelWriter {
           console.log(`[Excel] Loaded workbook, next row: ${this.rowIndex}`);
         } catch (error) {
           console.error(`[Excel] Error loading existing file: ${error}`);
+          this.backupUnreadableFile();
           this.createNewWorkbook();
         }
       } else {
         console.log(`[Excel] Creating new workbook: ${filePath}`);
         this.createNewWorkbook();
       }
+    }
+  }
+
+  /**
+   * Moves an unreadable file aside so the new workbook never overwrites it
+   */
+  private backupUnreadableFile(): void {
+    const backupPath = `${this.filePath}.corrupt-${Date.now()}`;
+    try {
+      fs.renameSync(this.filePath, backupPath);
+      console.error(`[Excel] Unreadable file kept at: ${backupPath}`);
+    } catch (error) {
+      console.error(`[Excel] Error backing up unreadable file: ${error}`);
     }
   }
 
@@ -142,8 +156,23 @@ export class DailyExcelWriter {
         XLSX.utils.book_append_sheet(this.workbook, this.worksheet, 'Scan Log');
       }
 
-      // Write to file
-      XLSX.writeFile(this.workbook, this.filePath);
+      this.ensureLogDirectory();
+
+      // Write to a temp file then rename, so a crash or power loss
+      // mid-write cannot leave a half-written log behind
+      const tmpPath = `${this.filePath}.tmp`;
+      const content = XLSX.write(this.workbook, {
+        type: 'buffer',
+        bookType: 'xlsx',
+      });
+      const fd = fs.openSync(tmpPath, 'w');
+      try {
+        fs.writeFileSync(fd, content);
+        fs.fsyncSync(fd);
+      } finally {
+        fs.closeSync(fd);
+      }
+      fs.renameSync(tmpPath, this.filePath);
       console.log(
         `[Excel] Saved to: ${this.filePath} (row ${this.rowIndex - 1})`,
       );
@@ -182,10 +211,10 @@ export class DailyExcelWriter {
     this.worksheet[cellC] = { t: 'n', v: retryCount };
     this.worksheet[cellD] = { t: 's', v: status };
 
-    // Update worksheet range
+    // Update worksheet range (decode_range is 0-based, rowIndex is 1-based)
     const range = XLSX.utils.decode_range(this.worksheet['!ref'] || 'A1');
-    if (this.rowIndex > range.e.r) {
-      range.e.r = this.rowIndex;
+    if (this.rowIndex - 1 > range.e.r) {
+      range.e.r = this.rowIndex - 1;
       this.worksheet['!ref'] = XLSX.utils.encode_range(range);
     }
 
