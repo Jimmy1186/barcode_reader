@@ -88,7 +88,8 @@ async function bootstrap() {
 
   latestReadData.pipe(filter(() => !skipBuffer)).subscribe(async (data) => {
     const isDateString = /^\d{4}\/\d{2}\/\d{2}$/.test(data);
-    const isValidBarcode = /^[A-Za-z]{2}\d{8}$/.test(data);
+    // 2 英文 + 8 碼: 前 7 碼數字, 最後一碼數字或英文 (KC12345678 / KC1234567A)
+    const isValidBarcode = /^[A-Za-z]{2}\d{7}[\dA-Za-z]$/.test(data);
     const isValid = isValidBarcode && !isDateString;
 
     if (isValid) {
